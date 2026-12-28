@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Street Fighter - Phaser 3</title>
+    <style>
+        body { margin: 0; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; color: white; font-family: Arial, sans-serif; }
+        #controles { margin-top: 10px; font-size: 13px; color: #ccc; text-align: center; line-height: 1.6; }
+        .destaque { color: #f1c40f; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="game-container"></div>
+    <div id="controles">
+        <strong>Jogador 1 (Azul):</strong> A / D (Mover/Defender) | W (Pular) | S (Agachar) | <strong>F</strong> (Soco) | <strong>G</strong> (Chute)<br>
+        <strong>Especiais P1:</strong> <strong>↓ → + F</strong> (Hadouken) | <strong>→ ↓ → + F</strong> (Shoryuken) | <strong>↓ ← + G</strong> (Tatsumaki)<br>
+        <strong>Jogador 2 (Vermelho):</strong> <span id="modo-texto" class="destaque">MODO VS CPU (Aperte M para mudar para 2 Jogadores)</span>
+    </div>
+    <script src="lutador.js"></script>
+    <script src="jogo.js"></script>
+</body>
+</html>
