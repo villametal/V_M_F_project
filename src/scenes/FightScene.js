@@ -6,7 +6,9 @@ import { FightHUD } from '../ui/FightHUD.js';
 import { CHARACTERS } from '../data/characters.js';
 
 const Phaser = globalThis.Phaser;
-const GROUND_Y = 390;
+const GROUND_Y = 410;
+const FLOOR_Y = GROUND_Y + 30;
+const BACKGROUND_Y = 220;
 
 export class FightScene extends Phaser.Scene {
     constructor() {
@@ -30,6 +32,25 @@ export class FightScene extends Phaser.Scene {
     }
 
     preload() {
+    CHARACTERS.forEach(character => {
+        if (!character.texture || !character.asset) {
+            return;
+        }
+
+        this.load.spritesheet(
+            character.texture,
+            character.asset,
+            {
+                frameWidth: character.frameWidth,
+                frameHeight: character.frameHeight
+            }
+        );
+    });
+    this.load.image(
+        'fight-stage',
+        'assets/backgrounds/auditorio.webp'
+    );
+
     CHARACTERS.forEach(character => {
         if (!character.texture || !character.asset) {
             return;
@@ -97,21 +118,45 @@ createAnimations() {
     }
 
     createArena() {
-        this.add.rectangle(400, 225, 800, 450, 0x1a252f);
+    const background = this.add.image(
+        400,
+        BACKGROUND_Y,
+        'fight-stage'
+    );
 
-        this.floor = this.add.rectangle(
+    const scaleX = 800 / background.width;
+    const scaleY = 450 / background.height;
+    const coverScale = Math.max(scaleX, scaleY);
+
+    background
+        .setScale(coverScale)
+        .setDepth(-10);
+
+    this.add
+        .rectangle(
             400,
-            420,
+            225,
             800,
-            60,
-            0x34495e
-        );
+            450,
+            0x000000,
+            0.12
+        )
+        .setDepth(-9);
 
-        this.physics.add.existing(this.floor, true);
-    }
+    this.floor = this.add.rectangle(
+        400,
+        FLOOR_Y,
+        800,
+        60,
+        0x34495e,
+        0
+    );
+
+    this.physics.add.existing(this.floor, true);
+}
 
     createFighters() {
-        this.player = new Fighter(
+    this.player = new Fighter(
         this,
         200,
         GROUND_Y,
@@ -208,11 +253,20 @@ createAnimations() {
     }
 
     startRound() {
-        this.roundActive = false;
-        this.timeRemaining = 99;
+    this.roundActive = false;
+    this.timeRemaining = 99;
 
-        this.player.resetForRound(200, GROUND_Y, 1);
-        this.opponent.resetForRound(600, GROUND_Y, -1);
+    this.player.resetForRound(
+        200,
+        GROUND_Y,
+        1
+    );
+
+    this.opponent.resetForRound(
+        600,
+        GROUND_Y,
+        -1
+    );
 
         this.projectiles.clear(true, true);
         this.hud.resetRound();
