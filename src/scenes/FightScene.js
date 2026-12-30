@@ -19,17 +19,14 @@ export class FightScene extends Phaser.Scene {
             CHARACTERS[0];
 
         const availableOpponents = CHARACTERS.filter(
-    character =>
-        character.id !== this.playerCharacter.id &&
-        character.texture &&
-        character.asset
+    character => character.texture && character.asset
 );
 
         this.opponentCharacter = data?.opponentCharacter ||
-            availableOpponents[
-                Math.floor(Math.random() * availableOpponents.length)
-            ] ||
-            this.playerCharacter;
+        availableOpponents[
+            Math.floor(Math.random() * availableOpponents.length)
+        ] ||
+        this.playerCharacter;
     }
 
     preload() {
