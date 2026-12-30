@@ -25,7 +25,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    this.setDisplaySize(300, 230);
+    this.setDisplaySize(240, 200);
     this.setOrigin(0.5, 1);
 
     this.body.setSize(48, 125);
