@@ -25,10 +25,10 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    this.setDisplaySize(240, 200);
-    this.setOrigin(0.5, 1);
+    this.setScale(0.27);
+this.setOrigin(0.5, 1);
 
-    this.body.setSize(48, 125);
+    this.body.setSize(42, 125);
     this.body.setCollideWorldBounds(true);
 
     this.shield = scene.add
