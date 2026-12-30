@@ -62,10 +62,10 @@ createAnimations() {
                     character.texture,
                     {
                         start: 0,
-                        end: 3
+                        end: 1
                     }
                 ),
-                frameRate: 6,
+                frameRate: 4,
                 repeat: -1
             });
         });
