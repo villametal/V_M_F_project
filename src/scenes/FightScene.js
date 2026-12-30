@@ -6,7 +6,7 @@ import { FightHUD } from '../ui/FightHUD.js';
 import { CHARACTERS } from '../data/characters.js';
 
 const Phaser = globalThis.Phaser;
-const GROUND_Y = 410;
+const GROUND_Y = 360;
 const FLOOR_Y = GROUND_Y + 30;
 const BACKGROUND_Y = 220;
 
@@ -154,7 +154,6 @@ createAnimations() {
 
     this.physics.add.existing(this.floor, true);
 }
-
     createFighters() {
     this.player = new Fighter(
         this,
