@@ -5,8 +5,8 @@ export const CHARACTERS = [
         color: 0x222222,
         texture: 'wendell-idle',
         asset: 'assets/sprites/wendell-idle.webp',
-        frameWidth: 1024,
-        frameHeight: 682,
+        frameWidth: 445,
+        frameHeight: 666,
         description: 'Guitarrista do rock.'
     }
 ];
