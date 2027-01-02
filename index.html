@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Villa-Metal Fighters</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            background: #101820;
+            color: white;
+            font-family: Arial, sans-serif;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* O jogo ocupa toda a extensão da janela do navegador. */
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100dvw;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        /* Canvas sempre na largura toda da janela, mantendo 16:9;
+           em telas mais largas que isso, o excesso vertical é
+           cortado em cima/embaixo em vez de sobrar faixa vazia. */
+        #game-container canvas {
+            display: block;
+            touch-action: none;
+        }
+
+        @media (orientation: portrait) {
+            #game-container canvas {
+            }
+        }
+
+        .destaque {
+            color: #f1c40f;
+            font-weight: bold;
+        }
+
+        /* Botões pequenos no alto da tela */
+        .top-btn {
+            position: fixed;
+            top: max(8px, env(safe-area-inset-top));
+            z-index: 30;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(241, 196, 15, 0.7);
+            background: rgba(0, 0, 0, 0.55);
+            color: #f1c40f;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        #btn-controles {
+            left: max(8px, env(safe-area-inset-left));
+        }
+
+        #btn-pause {
+            left: calc(max(8px, env(safe-area-inset-left)) + 112px);
+            width: 42px;
+            padding: 7px 0;
+            text-align: center;
+        }
+
+        #btn-musica {
+            right: max(8px, env(safe-area-inset-right));
+            width: 42px;
+            padding: 7px 0;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        /* Janela de explicação dos controles */
+        #controles-modal,
+        #pause-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(0, 0, 0, 0.65);
+            align-items: center;
+            justify-content: center;
+        }
+
+        #controles-modal.aberto,
+        #pause-modal.aberto {
+            display: flex;
+        }
+
+        #controles-caixa,
+        #pause-caixa {
+            position: relative;
+            max-width: min(520px, 92vw);
+            max-height: 88dvh;
+            overflow-y: auto;
+            padding: 22px 26px;
+            border-radius: 14px;
+            border: 2px solid #f1c40f;
+            background: #141d28;
+            color: #ddd;
+            font-size: clamp(13px, 2.6vw, 15px);
+            line-height: 1.7;
+            text-align: left;
+        }
+
+        #controles-caixa h2,
+        #pause-caixa h2 {
+            margin: 0 0 10px;
+            color: #f1c40f;
+            font-size: 20px;
+        }
+
+        #controles-fechar {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            background: rgba(0, 0, 0, 0.4);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .pause-opcao {
+            display: block;
+            width: 100%;
+            margin: 10px 0;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(241, 196, 15, 0.7);
+            background: rgba(0, 0, 0, 0.45);
+            color: #f1c40f;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Controles de toque (celular/tablet) */
+        #touch-controls {
+            display: none;
+        }
+
+        body.touch #touch-controls {
+            display: block;
+        }
+
+        /* Direcional circular dourado/preto, como o exemplo:
+           quatro direções em fatias de um círculo. */
+        #dpad {
+            position: fixed;
+            left: max(14px, env(safe-area-inset-left));
+            bottom: max(14px, env(safe-area-inset-bottom));
+            width: clamp(128px, 34vw, 168px);
+            height: clamp(128px, 34vw, 168px);
+            border-radius: 50%;
+            overflow: hidden;
+            z-index: 20;
+            background: radial-gradient(
+                circle at 50% 50%,
+                #2b2b2b 0 26%,
+                #c9971c 27% 58%,
+                #8a6408 59% 78%,
+                #151515 79% 100%
+            );
+            opacity: 0.55;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+        }
+
+        .dpad-btn {
+            position: absolute;
+            inset: 0;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            touch-action: none;
+            background: transparent;
+            color: #151515;
+            font-size: clamp(18px, 5vw, 24px);
+            font-weight: bold;
+        }
+
+        .dpad-btn span {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .dpad-up {
+            clip-path: polygon(50% 50%, 15% 15%, 85% 15%);
+            border-radius: 50%;
+        }
+        .dpad-up span { left: 50%; top: 17%; }
+
+        .dpad-down {
+            clip-path: polygon(50% 50%, 85% 85%, 15% 85%);
+            border-radius: 50%;
+        }
+        .dpad-down span { left: 50%; top: 83%; }
+
+        .dpad-left {
+            clip-path: polygon(50% 50%, 15% 85%, 15% 15%);
+            border-radius: 50%;
+        }
+        .dpad-left span { left: 17%; top: 50%; }
+
+        .dpad-right {
+            clip-path: polygon(50% 50%, 85% 15%, 85% 85%);
+            border-radius: 50%;
+        }
+        .dpad-right span { left: 83%; top: 50%; }
+
+        .dpad-btn.pressed {
+            background: rgba(255, 220, 90, 0.5);
+        }
+
+        #dpad-center {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 34%;
+            height: 34%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: radial-gradient(circle at 38% 32%, #4a4a4a, #101010 70%);
+            border: 2px solid #c9971c;
+            pointer-events: none;
+        }
+
+        /* Botões de golpe: só ícones, sem texto */
+        #attack-buttons {
+            position: fixed;
+            right: max(14px, env(safe-area-inset-right));
+            bottom: max(18px, env(safe-area-inset-bottom));
+            display: flex;
+            gap: 14px;
+            align-items: flex-end;
+            z-index: 20;
+        }
+
+        /* Botões de golpe: só o design do botão, sem desenho */
+        .attack-btn {
+            width: clamp(64px, 17vw, 84px);
+            height: clamp(64px, 17vw, 84px);
+            border-radius: 50%;
+            border: 3px solid #c9971c;
+            background:
+                radial-gradient(circle at 50% 50%,
+                    rgba(255, 255, 255, 0.22) 0 34%,
+                    rgba(0, 0, 0, 0.25) 35% 52%,
+                    rgba(255, 255, 255, 0) 53%),
+                radial-gradient(circle at 38% 30%, #4a4a4a, #101010 72%);
+            box-shadow:
+                inset 0 3px 8px rgba(255, 255, 255, 0.35),
+                inset 0 -6px 12px rgba(0, 0, 0, 0.7);
+            cursor: pointer;
+            touch-action: none;
+            opacity: 0.55;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+        }
+
+        .attack-btn:last-child {
+            border-color: #b03a2e;
+        }
+
+        .attack-btn.pressed {
+            opacity: 0.95;
+            background:
+                radial-gradient(circle at 50% 50%,
+                    rgba(255, 255, 255, 0.35) 0 34%,
+                    rgba(0, 0, 0, 0.2) 35% 52%,
+                    rgba(255, 255, 255, 0) 53%),
+                radial-gradient(circle at 38% 30%, #f1c40f, #8a6408 75%);
+        }
+
+        /* Dica para girar o celular em retrato */
+        #rotate-hint {
+            display: none;
+            position: fixed;
+            top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.6);
+            color: #f1c40f;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+            z-index: 11;
+            pointer-events: none;
+        }
+
+        @media (orientation: portrait) and (max-width: 700px) {
+            body.touch #rotate-hint {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Botões e janelas dentro do container para continuarem
+         visíveis na tela cheia do desktop. -->
+    <div id="game-container">
+
+    <button type="button" class="top-btn" id="btn-controles">Controles</button>
+    <button type="button" class="top-btn" id="btn-pause"
+        title="Pausar">⏸</button>
+    <button type="button" class="top-btn" id="btn-musica"
+        title="Mutar só as músicas">🔊</button>
+
+    <div id="controles-modal">
+        <div id="controles-caixa">
+            <button type="button" id="controles-fechar">✕</button>
+            <h2>Controles</h2>
+            <strong>Jogador 1:</strong>
+            A/D mover ou defender | W pular | S agachar |
+            F soco | G chute<br>
+            <strong>Especiais:</strong>
+            ↓ → + F Hadouken | → ↓ → + F Shoryuken |
+            ↓ ← + G Tatsumaki<br>
+            <strong>No celular:</strong>
+            direcional à esquerda, botões de golpe à direita.
+            Na escolha do lutador, um botão de golpe começa a luta.<br>
+            <strong>Jogador 2:</strong>
+            <span id="modo-texto" class="destaque">
+                MODO VS CPU (aperte M para mudar para 2 jogadores)
+            </span>
+        </div>
+    </div>
+
+    <div id="pause-modal">
+        <div id="pause-caixa">
+            <h2>Pause</h2>
+            <button type="button" class="pause-opcao"
+                data-pause="continuar">Continuar</button>
+            <button type="button" class="pause-opcao"
+                data-pause="reiniciar">Reiniciar luta</button>
+            <button type="button" class="pause-opcao"
+                data-pause="menu">Voltar ao menu</button>
+        </div>
+    </div>
+
+    <div id="rotate-hint">📱 Gire o celular para jogar</div>
+
+    <div id="touch-controls">
+        <div id="dpad">
+            <button type="button" class="dpad-btn dpad-up"
+                data-key="w" data-code="KeyW" data-keycode="87"
+                aria-label="Pular"><span>▲</span></button>
+            <button type="button" class="dpad-btn dpad-down"
+                data-key="s" data-code="KeyS" data-keycode="83"
+                aria-label="Agachar"><span>▼</span></button>
+            <button type="button" class="dpad-btn dpad-left"
+                data-key="a" data-code="KeyA" data-keycode="65"
+                aria-label="Esquerda"><span>◀</span></button>
+            <button type="button" class="dpad-btn dpad-right"
+                data-key="d" data-code="KeyD" data-keycode="68"
+                aria-label="Direita"><span>▶</span></button>
+            <div id="dpad-center"></div>
+        </div>
+
+        <div id="attack-buttons">
+            <button type="button" class="attack-btn"
+                data-key="f" data-code="KeyF" data-keycode="70"
+                aria-label="Soco"></button>
+            <button type="button" class="attack-btn"
+                data-key="g" data-code="KeyG" data-keycode="71"
+                aria-label="Chute"></button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        const isTouch = window.matchMedia('(pointer: coarse)').matches ||
+            'ontouchstart' in window;
+
+        if (isTouch) {
+            document.body.classList.add('touch');
+        }
+
+        // Controles de toque: os botões disparam as mesmas teclas do
+        // teclado, então menu e luta funcionam sem código duplicado.
+        document.querySelectorAll('[data-key]').forEach(button => {
+            const send = type => {
+                const event = new KeyboardEvent(type, {
+                    key: button.dataset.key,
+                    code: button.dataset.code,
+                    bubbles: true
+                });
+                // O Phaser lê event.keyCode, que o construtor ignora.
+                Object.defineProperty(event, 'keyCode', {
+                    value: Number(button.dataset.keycode)
+                });
+                Object.defineProperty(event, 'which', {
+                    value: Number(button.dataset.keycode)
+                });
+                window.dispatchEvent(event);
+            };
+
+            const press = event => {
+                event.preventDefault();
+                button.classList.add('pressed');
+                send('keydown');
+            };
+            const release = event => {
+                event.preventDefault();
+                button.classList.remove('pressed');
+                send('keyup');
+            };
+
+            button.addEventListener('pointerdown', press);
+            button.addEventListener('pointerup', release);
+            button.addEventListener('pointercancel', release);
+            button.addEventListener('pointerleave', release);
+            button.addEventListener('contextmenu', e => e.preventDefault());
+        });
+
+        // Ao girar o celular para paisagem, entra em tela cheia
+        // automaticamente (sem botão). Alguns navegadores exigem
+        // um toque antes; nesse caso o primeiro toque completa.
+        const tryFullscreenLandscape = () => {
+            if (!isTouch || document.fullscreenElement) return;
+            if (window.innerWidth <= window.innerHeight) return;
+
+            document.documentElement.requestFullscreen()
+                .catch(() => {});
+        };
+
+        window.addEventListener('orientationchange', () => {
+            setTimeout(tryFullscreenLandscape, 300);
+        });
+        window.addEventListener('resize', tryFullscreenLandscape);
+        window.addEventListener('pointerdown', tryFullscreenLandscape);
+
+        // Janela de controles: durante a luta, o jogo fica
+        // pausado enquanto ela estiver aberta.
+        const modal = document.getElementById('controles-modal');
+        const openModal = () => {
+            modal.classList.add('aberto');
+            window.__setGamePaused?.(true);
+        };
+        const closeModal = () => {
+            modal.classList.remove('aberto');
+            window.__setGamePaused?.(false);
+        };
+        document.getElementById('btn-controles')
+            .addEventListener('click', openModal);
+        document.getElementById('controles-fechar')
+            .addEventListener('click', closeModal);
+        modal.addEventListener('click', event => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+
+        // Botão Pause: continuar, reiniciar luta ou voltar ao menu.
+        const pauseModal = document.getElementById('pause-modal');
+        document.getElementById('btn-pause')
+            .addEventListener('click', () => {
+                pauseModal.classList.add('aberto');
+                window.__setGamePaused?.(true);
+            });
+        pauseModal.querySelectorAll('[data-pause]')
+            .forEach(button => {
+                button.addEventListener('click', () => {
+                    pauseModal.classList.remove('aberto');
+                    window.__pauseAction?.(button.dataset.pause);
+                });
+            });
+        pauseModal.addEventListener('click', event => {
+            if (event.target === pauseModal) {
+                pauseModal.classList.remove('aberto');
+                window.__pauseAction?.('continuar');
+            }
+        });
+
+        // Mudo só das músicas (efeitos dos golpes continuam)
+        const musicButton = document.getElementById('btn-musica');
+        const syncMusicButton = () => {
+            musicButton.textContent =
+                localStorage.getItem('vmf-music-muted') === '1'
+                    ? '🔇'
+                    : '🔊';
+        };
+        syncMusicButton();
+        musicButton.addEventListener('click', () => {
+            const muted =
+                localStorage.getItem('vmf-music-muted') !== '1';
+
+            if (window.__setMusicMuted) {
+                window.__setMusicMuted(muted);
+            } else {
+                localStorage.setItem(
+                    'vmf-music-muted',
+                    muted ? '1' : '0'
+                );
+            }
+            syncMusicButton();
+        });
+    </script>
+
+    <script src="./phaser.js"></script>
+    <script type="module" src="./src/main.js?v=villa-metal-19"></script>
+</body>
+</html>
