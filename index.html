@@ -4,6 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Villa-Metal Fighters</title>
+    <meta name="description"
+        content="Jogo de luta do Villa-Metal: escolha seu metaleiro e lute no palco!">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Villa-Metal Fighters">
+    <meta property="og:title" content="Villa-Metal Fighters">
+    <meta property="og:description"
+        content="Jogo de luta do Villa-Metal: escolha seu metaleiro e lute no palco!">
+    <meta property="og:url"
+        content="https://villametal.github.io/V_M_F_project/">
+    <meta property="og:image"
+        content="https://villametal.github.io/V_M_F_project/assets/ui/og-banner.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Villa-Metal Fighters">
+    <meta name="twitter:description"
+        content="Jogo de luta do Villa-Metal: escolha seu metaleiro e lute no palco!">
+    <meta name="twitter:image"
+        content="https://villametal.github.io/V_M_F_project/assets/ui/og-banner.jpg">
     <style>
         * {
             box-sizing: border-box;
@@ -402,7 +421,7 @@
 
         // Controles de toque: os botões disparam as mesmas teclas do
         // teclado, então menu e luta funcionam sem código duplicado.
-        document.querySelectorAll('[data-key]').forEach(button => {
+        document.querySelectorAll('[data-key]:not(.dpad-btn)').forEach(button => {
             const send = type => {
                 const event = new KeyboardEvent(type, {
                     key: button.dataset.key,
@@ -436,6 +455,117 @@
             button.addEventListener('pointerleave', release);
             button.addEventListener('contextmenu', e => e.preventDefault());
         });
+
+        // Direcional deslizante: o dedo pode deslizar entre as
+        // direções sem levantar, essencial para os especiais
+        // (ex.: ↓ → + golpe). Perto da diagonal, as duas direções
+        // vizinhas ficam pressionadas juntas.
+        const dpad = document.getElementById('dpad');
+        const dpadButtons = {};
+        dpad.querySelectorAll('.dpad-btn').forEach(button => {
+            dpadButtons[button.dataset.key] = button;
+        });
+        const dpadKeys = {
+            w: ['w', 'KeyW', 87],
+            s: ['s', 'KeyS', 83],
+            a: ['a', 'KeyA', 65],
+            d: ['d', 'KeyD', 68]
+        };
+        const sendKey = (type, key) => {
+            const [keyName, code, keyCode] = dpadKeys[key];
+            const event = new KeyboardEvent(type, {
+                key: keyName,
+                code,
+                bubbles: true
+            });
+            Object.defineProperty(event, 'keyCode', { value: keyCode });
+            Object.defineProperty(event, 'which', { value: keyCode });
+            window.dispatchEvent(event);
+        };
+        const dpadPointers = new Map();
+
+        const dpadDirectionsAt = (clientX, clientY) => {
+            const rect = dpad.getBoundingClientRect();
+            const dx = clientX - (rect.left + rect.width / 2);
+            const dy = clientY - (rect.top + rect.height / 2);
+
+            // Zona morta no centro.
+            if (Math.hypot(dx, dy) < rect.width * 0.14) {
+                return new Set();
+            }
+
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+            const directions = new Set();
+            const near = (target, tolerance) => {
+                let diff = Math.abs(angle - target) % 360;
+                if (diff > 180) diff = 360 - diff;
+                return diff <= tolerance;
+            };
+
+            // Setor principal de 90° + diagonais de 40°.
+            if (near(0, 65)) directions.add('d');
+            if (near(180, 65)) directions.add('a');
+            if (near(90, 65)) directions.add('s');
+            if (near(-90, 65)) directions.add('w');
+
+            return directions;
+        };
+
+        const updateDpadPointer = (pointerId, clientX, clientY) => {
+            const previous = dpadPointers.get(pointerId) || new Set();
+            const next = dpadDirectionsAt(clientX, clientY);
+
+            previous.forEach(key => {
+                if (!next.has(key)) sendKey('keyup', key);
+            });
+            next.forEach(key => {
+                if (!previous.has(key)) sendKey('keydown', key);
+            });
+
+            dpadPointers.set(pointerId, next);
+
+            const pressed = new Set();
+            dpadPointers.forEach(set =>
+                set.forEach(key => pressed.add(key))
+            );
+            Object.entries(dpadButtons).forEach(([key, button]) => {
+                button.classList.toggle('pressed', pressed.has(key));
+            });
+        };
+
+        const releaseDpadPointer = pointerId => {
+            const previous = dpadPointers.get(pointerId);
+            if (previous) {
+                previous.forEach(key => sendKey('keyup', key));
+                dpadPointers.delete(pointerId);
+            }
+            const pressed = new Set();
+            dpadPointers.forEach(set =>
+                set.forEach(key => pressed.add(key))
+            );
+            Object.entries(dpadButtons).forEach(([key, button]) => {
+                button.classList.toggle('pressed', pressed.has(key));
+            });
+        };
+
+        dpad.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            try { dpad.setPointerCapture(event.pointerId); } catch (e) {}
+            updateDpadPointer(event.pointerId, event.clientX, event.clientY);
+        });
+        dpad.addEventListener('pointermove', event => {
+            if (!dpadPointers.has(event.pointerId)) return;
+            event.preventDefault();
+            updateDpadPointer(event.pointerId, event.clientX, event.clientY);
+        });
+        dpad.addEventListener('pointerup', event => {
+            event.preventDefault();
+            releaseDpadPointer(event.pointerId);
+        });
+        dpad.addEventListener('pointercancel', event => {
+            releaseDpadPointer(event.pointerId);
+        });
+        dpad.addEventListener('contextmenu', e => e.preventDefault());
 
         // Ao girar o celular para paisagem, entra em tela cheia
         // automaticamente (sem botão). Alguns navegadores exigem
@@ -522,6 +652,6 @@
     </script>
 
     <script src="./phaser.js"></script>
-    <script type="module" src="./src/main.js?v=villa-metal-19"></script>
+    <script type="module" src="./src/main.js?v=villa-metal-20"></script>
 </body>
 </html>
