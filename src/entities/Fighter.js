@@ -31,8 +31,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
         this.setScale(this.baseScale);
         this.setOrigin(0.5, 1);
 
-        this.body.setSize(42, 125);
-        this.body.setOffset(0, 0);
+        this.configureBody();
         this.body.setCollideWorldBounds(true);
 
         this.shield = scene.add
@@ -40,6 +39,25 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
             .setVisible(false);
 
         this.playAnimation('idle', true);
+    }
+
+    configureBody() {
+        // setSize/setOffset usam pixels da textura (antes da escala de
+        // 0.2413), então o corpo físico mede ~11,6 x 30,2px na tela.
+        // O offset precisa alinhar a base do corpo com a base do sprite
+        // (origem 0.5, 1 = pés). Sem isso, o corpo ficava centrado no
+        // sprite: os pés repousavam em y=374,8, mas o Hadouken travava o
+        // lutador em groundY=300, fazendo-o subir ~75px ao lançar o golpe.
+        const idle = this.character.animations.idle;
+        const bodyWidth = 48;
+        const bodyHeight = 125;
+
+        this.body.setSize(bodyWidth, bodyHeight, false);
+        this.body.setOffset(
+            (idle.frameWidth - bodyWidth) / 2,
+            idle.frameHeight - bodyHeight
+        );
+        this.body.updateFromGameObject();
     }
 
     preUpdate(time, delta) {
@@ -95,7 +113,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
         this.setPosition(x, y);
         this.body.enable = true;
         this.body.setVelocity(0, 0);
-        this.body.setSize(48, 125);
+        this.configureBody();
 
         this.health = 100;
         this.direction = direction;
