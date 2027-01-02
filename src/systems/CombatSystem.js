@@ -124,9 +124,12 @@ export class CombatSystem {
     }
 
     hadouken(attacker) {
+        // Especial terrestre: só dispara com os pés no chão, para o
+        // travamento em groundY nunca teleportar o lutador no ar.
         if (
             !attacker.canUseSpecial ||
-            attacker.isAttacking
+            attacker.isAttacking ||
+            !attacker.isGroundedForSpecial
         ) {
             return;
         }
@@ -147,7 +150,9 @@ export class CombatSystem {
 
             projectile = this.projectiles.create(
                 attacker.x + 55 * attacker.direction,
-                attacker.groundY - 22,
+                // Altura da mão: ~97px acima dos pés (groundY).
+                // Mantém os 278px de antes, quando groundY era 300.
+                attacker.groundY - 97,
                 'hadouken-projectile',
                 0
             );
