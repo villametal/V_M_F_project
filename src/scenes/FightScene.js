@@ -1,12 +1,17 @@
-import { Fighter } from '../entities/Fighter.js';
+import { Fighter } from '../entities/Fighter.js?v=hadouken-ground-fix-4';
 import { InputController } from '../systems/InputController.js';
 import { AIController } from '../systems/AIController.js';
-import { CombatSystem } from '../systems/CombatSystem.js';
+import { CombatSystem } from '../systems/CombatSystem.js?v=hadouken-ground-fix-4';
 import { FightHUD } from '../ui/FightHUD.js';
 import { CHARACTERS, PROJECTILE } from '../data/characters.js';
 
 const Phaser = globalThis.Phaser;
-const GROUND_Y = 300;
+// Y dos pés do lutador (origem do sprite é 0.5, 1) e topo do piso.
+// Antes era 300, mas com o corpo físico centrado no sprite os pés
+// repousavam em ~374,8; travar o Hadouken em 300 erguia o lutador.
+// Agora o corpo é alinhado à base do sprite (ver Fighter.configureBody)
+// e 375 é a posição real de repouso no palco.
+const GROUND_Y = 375;
 const FLOOR_Y = GROUND_Y + 30;
 const BACKGROUND_Y = 220;
 
