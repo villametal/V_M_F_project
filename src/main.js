@@ -1,5 +1,5 @@
 import { MenuScene } from './scenes/MenuScene.js';
-import { FightScene } from './scenes/FightScene.js';
+import { FightScene } from './scenes/FightScene.js?v=hadouken-ground-fix-4';
 
 const Phaser = globalThis.Phaser;
 
